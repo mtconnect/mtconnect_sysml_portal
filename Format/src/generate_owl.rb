@@ -4,6 +4,7 @@ require 'fileutils'
 require 'json'
 require 'owl/owl_model'
 require 'owl/helpers'
+require 'owl/model_export'
 
 class OwlGenerator
 
@@ -59,6 +60,8 @@ class OwlGenerator
     generate_about(dir, domains)
     generate_catalog(dir, ['MTConnectCore', *domains, 'AboutMTConnect'])
     generate_classifier_input(models)
+    # The distilled model for the Python mapper and generator (iofmap)
+    ModelExport.export(File.join(File.dirname(__FILE__), 'owl', 'classifier', 'out', 'mtconnect_model.json'))
   end
 
   # The SysML classes, superclasses, and definitions for classifier/iof_classifier.py

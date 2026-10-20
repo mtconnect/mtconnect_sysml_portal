@@ -479,10 +479,12 @@ class OwlType < Type
     get_parents.select { |parent| parent.model.root.name != 'Glossary' }
   end
 
-  # The class as the IOF classifier sees it: the SysML generalizations from the XMI, not the generated superclasses
+  # The class as the IOF mapper sees it: the SysML generalizations from the XMI, not the generated superclasses.
+  # controlled_vocabulary lets the mapper's views follow information_class? and realist? (see projects/mtconnect).
   def classifier_record
     { 'name' => owl_name, 'sysml_name' => @name, 'label' => label, 'definition' => plain_documentation || '',
-      'package' => model.domain, 'abstract' => abstract? ? true : false, 'parents' => owl_parents.map(&:owl_name) }
+      'package' => model.domain, 'abstract' => abstract? ? true : false, 'parents' => owl_parents.map(&:owl_name),
+      'controlled_vocabulary' => controlled_vocabulary? ? true : false }
   end
 
   def component?

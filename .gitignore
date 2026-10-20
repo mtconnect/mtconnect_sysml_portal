@@ -9,3 +9,4 @@ Format/Gemfile.lock
 deploy/
 build/
 /json_schema/
+Format/src/sysml2/validate/node_modules/

@@ -19,6 +19,7 @@ require 'generate_validation'
 require 'generate_ghpages'
 require 'generate_owl'
 require 'generate_json_schema'
+require 'generate_sysml2'
 require 'type'
 require 'model'
 require 'kramdown'
@@ -104,6 +105,10 @@ operations.each do |op|
   when 'json_schema'
     json_schema_generator = JsonSchemaGenerator.new xmi_node.at('//uml:Model')
     json_schema_generator.generate()
+
+  when 'sysml2'
+    sysml2_generator = SysML2Generator.new xmi_node.at('//uml:Model')
+    sysml2_generator.generate()
 
   else
     $logger.error "Invalid option #{op}"
