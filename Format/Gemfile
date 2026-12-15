@@ -9,6 +9,9 @@ gem 'memoist'
 gem 'uuid'
 gem 'activesupport'
 
+gem 'csv'
+gem 'bigdecimal'
+
 gem 'redcarpet'
 gem 'kramdown'
 gem 'kramdown-math-katex'
