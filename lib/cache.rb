@@ -84,6 +84,18 @@ module BuildCache
     manifest[key] == fingerprint && File.exist?(output_path)
   end
 
+  # Paths whose content determines a version's built site (deploy/VersionX): the
+  # generated markdown in build/VersionX AND the version's figures/diagrams
+  # images. The generator links figures/diagrams into build/VersionX as symlinks,
+  # which fingerprint() does not follow, so the images must be hashed from their
+  # real location (VersionX/figures, VersionX/diagrams) or an image-only change
+  # would not invalidate the site.
+  def self.version_site_inputs(base, version)
+    [File.join(base, 'build', "Version#{version}"),
+     File.join(base, "Version#{version}", 'figures'),
+     File.join(base, "Version#{version}", 'diagrams')]
+  end
+
   def self.relpath(path, root_abs)
     Pathname.new(File.expand_path(path)).relative_path_from(Pathname.new(root_abs)).to_s
   end

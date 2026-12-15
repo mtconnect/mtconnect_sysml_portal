@@ -107,8 +107,7 @@ write_root_page(File.join(File.dirname(__FILE__), 'tmp', 'Root'), versions, late
 build_version(base, 'Root', '',)
 
 versions.each do |version|
-  build_out = File.join(base, 'build', "Version#{version}")
-  fp = BuildCache.combine(theme_fp, BuildCache.fingerprint([build_out], root: base))
+  fp = BuildCache.combine(theme_fp, BuildCache.fingerprint(BuildCache.version_site_inputs(base, version), root: base))
   deploy_dir = File.join(base, 'deploy', "Version#{version}")
 
   if !force && BuildCache.fresh?(manifest, "jekyll:#{version}", fp, deploy_dir)

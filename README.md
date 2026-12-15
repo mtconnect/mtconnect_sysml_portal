@@ -46,9 +46,9 @@ rebuilds the versions whose inputs changed, and reuses cached output otherwise:
   that version's model directory (`VersionX/` — the XMI, `figures/`, `diagrams/`)
   or the generator source (`Format/src`, `Format/Gemfile`) changes.
 - A version's **site** (`deploy/VersionX`) is rebuilt when its generated
-  markdown or the Jekyll theme (`docs/_config.yml`, `_layouts`, `_includes`,
-  `_sass`, `assets`, `404.html`, `home.md`, `docs/Gemfile`, `docs/build`)
-  changes.
+  markdown, its `figures/`/`diagrams/` images, or the Jekyll theme
+  (`docs/_config.yml`, `_layouts`, `_includes`, `_sass`, `assets`, `404.html`,
+  `home.md`, `docs/Gemfile`, `docs/build`) changes.
 
 Change detection is by content hash, recorded in gitignored manifests
 (`build/.build-cache.json`, `deploy/.build-cache.json`). To force a full

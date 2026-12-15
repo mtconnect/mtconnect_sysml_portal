@@ -42,6 +42,23 @@ RSpec.describe BuildCache do
     end
   end
 
+  it 'version_site_inputs makes an image-only change invalidate, despite the build/ figures symlink' do
+    Dir.mktmpdir do |base|
+      FileUtils.mkdir_p("#{base}/Version9.9/figures")
+      FileUtils.mkdir_p("#{base}/Version9.9/diagrams")
+      File.write("#{base}/Version9.9/figures/f.png", 'image-v1')
+      FileUtils.mkdir_p("#{base}/build/Version9.9")
+      File.write("#{base}/build/Version9.9/page.md", '# page')
+      # The generator links the version's figures into build/VersionX as a symlink.
+      File.symlink("#{base}/Version9.9/figures", "#{base}/build/Version9.9/figures")
+
+      inputs = BuildCache.version_site_inputs(base, '9.9')
+      before = BuildCache.fingerprint(inputs, root: base)
+      File.write("#{base}/Version9.9/figures/f.png", 'image-v2') # image-only change
+      expect(BuildCache.fingerprint(inputs, root: base)).not_to eq(before)
+    end
+  end
+
   it 'fresh? requires matching fingerprint AND an existing output path' do
     Dir.mktmpdir do |d|
       m = { 'k' => 'fp' }
