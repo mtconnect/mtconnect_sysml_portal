@@ -10,3 +10,4 @@ deploy/
 build/
 /json_schema/
 Format/src/sysml2/validate/node_modules/
+Format/src/owl/classifier/out/
