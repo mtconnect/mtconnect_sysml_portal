@@ -3,6 +3,7 @@
 require 'fileutils'
 require 'yaml'
 require '../lib/utils'
+require '../lib/cache'
 
 def write_root_page(dir, versions, latest, development)
   puts "\n--------------------------------\nGenerating Root Page: #{dir}\n\n"
@@ -51,6 +52,11 @@ EOT
   File.open(fn, 'w') do |f|
     f.puts "title: MTConnect SysML Model Documentation"
     f.puts "comment_url: #{ENV['COMMENT_URL'] || 'https://projects.mtconnect.org'}"
+    # The root site builds into deploy/ (the parent of every Version dir).
+    # Jekyll cleans its destination before building, which would delete the
+    # cached deploy/VersionX outputs. Preserve the built version dirs so the
+    # per-version cache survives the root build.
+    f.puts "keep_files: [#{versions.map { |v| %("Version#{v}") }.join(', ')}]"
   end
 end
 
@@ -84,12 +90,37 @@ end
 base = File.expand_path('..', File.dirname(__FILE__))
 versions, latest, development = versions_for_build
 
+# Incremental Jekyll: a version's deploy output (deploy/VersionX) depends on its
+# stage-1 markdown (build/VersionX) and the Jekyll theme (config, layouts, sass,
+# includes, assets, 404, home, Gemfile, this build script). Rebuild a version
+# only when either changed. The root page and the search index always rebuild
+# (cheap). Set FORCE_REBUILD=1 to rebuild everything.
+force = !ENV['FORCE_REBUILD'].to_s.empty?
+docs = File.dirname(__FILE__)
+theme_inputs = %w[_config.yml _includes _layouts _sass 404.html assets home.md Gemfile build]
+theme_fp = BuildCache.fingerprint(theme_inputs.map { |t| File.join(docs, t) }, root: docs)
+manifest_path = File.join(base, 'deploy', '.build-cache.json')
+FileUtils.mkdir_p(File.join(base, 'deploy'))
+manifest = BuildCache.load_manifest(manifest_path)
+
 write_root_page(File.join(File.dirname(__FILE__), 'tmp', 'Root'), versions, latest, development)
 build_version(base, 'Root', '',)
 
 versions.each do |version|
+  build_out = File.join(base, 'build', "Version#{version}")
+  fp = BuildCache.combine(theme_fp, BuildCache.fingerprint([build_out], root: base))
+  deploy_dir = File.join(base, 'deploy', "Version#{version}")
+
+  if !force && BuildCache.fresh?(manifest, "jekyll:#{version}", fp, deploy_dir)
+    puts "\n--------------------------------\nVersion #{version}: Jekyll output up to date (cached)\n\n"
+    next
+  end
+
   build_version(base, "Source#{version}", "Version#{version}", version)
+  manifest["jekyll:#{version}"] = fp
 end
+
+BuildCache.save_manifest(manifest_path, manifest)
 
 puts "\n--------------------------------\nBuild complete\n\n"
 puts "\n--------------------------------\nReplacing top level search index\n\n"
@@ -97,5 +128,10 @@ puts "\n--------------------------------\nReplacing top level search index\n\n"
 source = File.join(base, 'deploy', "Version#{latest}", 'assets', 'js', 'search-data.json')
 destination = File.join(base, 'deploy', 'assets', 'js', 'search-data.json')
 
-puts "Copying #{source} to #{destination}"
-FileUtils.cp(source, destination)
+if File.exist?(source)
+  puts "Copying #{source} to #{destination}"
+  FileUtils.mkdir_p(File.dirname(destination))
+  FileUtils.cp(source, destination)
+else
+  puts "Skipping top-level search index: #{source} not present"
+end
