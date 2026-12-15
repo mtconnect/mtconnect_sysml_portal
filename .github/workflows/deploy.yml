@@ -40,6 +40,17 @@ jobs:
           ruby-version: "3.4"
           bundler-cache: true # runs 'bundle install' and caches installed gems automatically
           cache-version: 0 # Increment this number if you need to re-download cached gems
+      - name: Cache model documentation output
+        # build/ persists the generator output (+ build/.build-cache.json) across
+        # runs; Format/build then regenerates only versions whose model/generator
+        # changed. A unique key always saves a fresh entry; restore-keys pulls the
+        # most recent one.
+        uses: actions/cache@v4
+        with:
+          path: build
+          key: model-${{ github.run_id }}
+          restore-keys: |
+            model-
       - name: Build model documentation
         run: ./build
       - name: Upload artifact
@@ -70,8 +81,18 @@ jobs:
           ruby-version: "3.4"
           bundler-cache: true # runs 'bundle install' and caches installed gems automatically
           cache-version: 0 # Increment this number if you need to re-download cached gems
+      - name: Cache site output
+        # deploy/ persists the Jekyll output (+ deploy/.build-cache.json) across
+        # runs; docs/build then re-runs Jekyll only for versions whose markdown or
+        # theme changed.
+        uses: actions/cache@v4
+        with:
+          path: deploy
+          key: site-${{ github.run_id }}
+          restore-keys: |
+            site-
       - name: Build with Jekyll
-        run: | 
+        run: |
           ./build
         env:
           JEKYLL_ENV: production
