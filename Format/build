@@ -3,15 +3,39 @@
 require 'yaml'
 require 'fileutils'
 require '../lib/utils'
+require '../lib/cache'
 
 base = File.expand_path('..', File.dirname(__FILE__))
+fmt = File.dirname(__FILE__)
 versions, latest, development = versions_for_build
+
+# Incremental build: a version's generator output (build/VersionX) depends on
+# that version's model dir (VersionX/: XMI + figures + diagrams) and the
+# generator source (Format/src, Format/Gemfile). Rebuild only when either
+# changed. Set FORCE_REBUILD=1 to rebuild everything.
+force = !ENV['FORCE_REBUILD'].to_s.empty?
+gen_fp = BuildCache.fingerprint([File.join(fmt, 'src'), File.join(fmt, 'Gemfile')], root: fmt)
+manifest_path = File.join(base, 'build', '.build-cache.json')
+FileUtils.mkdir_p(File.join(base, 'build'))
+manifest = BuildCache.load_manifest(manifest_path)
+
 versions.each do |version|
+  dir = File.join(base, 'build', "Version#{version}")
+  model_fp = BuildCache.fingerprint([File.join(base, "Version#{version}")], root: base)
+  fp = BuildCache.combine(gen_fp, model_fp)
+
+  if !force && BuildCache.fresh?(manifest, "generator:#{version}", fp, dir)
+    puts "\n--------------------------------\nVersion #{version}: up to date (cached)\n\n"
+    next
+  end
+
   puts "\n--------------------------------\nBuilding Version #{version}\n\n"
 
-  dir = File.join(base, 'build', "Version#{version}")
   FileUtils.rm_r dir if File.exist?(dir)
   FileUtils.mkdir_p dir
 
-  system("ruby src/generate.rb -v #{version} ghpages")
+  system("ruby src/generate.rb -v #{version} ghpages") || raise("generate failed for Version #{version}")
+  manifest["generator:#{version}"] = fp
 end
+
+BuildCache.save_manifest(manifest_path, manifest)
