@@ -1,0 +1,6 @@
+#!/bin/sh
+# Drop all cached build output so the next `generate` is a full rebuild.
+# (build/, deploy/, and the Jekyll working dir docs/tmp/ are all gitignored.)
+set -e
+rm -rf build deploy docs/tmp
+echo "Cleaned build/, deploy/, docs/tmp/ (next generate will be a full rebuild)."

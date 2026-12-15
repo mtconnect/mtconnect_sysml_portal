@@ -37,6 +37,24 @@ Versions correspond to the VersionX.Y directory in the root as well as the build
 
 use the build scripts in the `Format` and the `docs` directories.
 
+### Incremental builds
+
+`generate` (and the `Format/build` and `docs/build` scripts it calls) only
+rebuilds the versions whose inputs changed, and reuses cached output otherwise:
+
+- A version's **model documentation** (`build/VersionX`) is regenerated when
+  that version's model directory (`VersionX/` — the XMI, `figures/`, `diagrams/`)
+  or the generator source (`Format/src`, `Format/Gemfile`) changes.
+- A version's **site** (`deploy/VersionX`) is rebuilt when its generated
+  markdown or the Jekyll theme (`docs/_config.yml`, `_layouts`, `_includes`,
+  `_sass`, `assets`, `404.html`, `home.md`, `docs/Gemfile`, `docs/build`)
+  changes.
+
+Change detection is by content hash, recorded in gitignored manifests
+(`build/.build-cache.json`, `deploy/.build-cache.json`). To force a full
+rebuild, set `FORCE_REBUILD=1` (e.g. `FORCE_REBUILD=1 ./generate`). To drop all
+cached output, run `./clean`.
+
 ## CI/CD
 
 When changes are pushed to the repository, a GitHub Actions workflow is triggered to build and deploy the documentation site. The workflow includes steps for installing dependencies, running the transformer, building the Jekyll site, and deploying it to GitHub Pages.
